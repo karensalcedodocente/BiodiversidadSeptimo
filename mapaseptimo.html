@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Colombia Biodiversa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0fdf4;
+            color: #166534;
+        }
+        .container {
+            max-width: 900px;
+            margin: auto;
+            padding: 1.5rem;
+            background-color: #f0fdf4;
+        }
+        #map-container {
+            width: 100%;
+            height: auto;
+            min-height: 400px;
+            background-color: #dcfce7;
+            border-radius: 1rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+        #mapa-colombia {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
+        .info-panel {
+            min-height: 250px;
+            background-color: #dcfce7;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+            border: 2px solid #a7f3d0;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+        .modal-content {
+            background-color: #fff;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            position: relative;
+            animation: fadeIn 0.3s;
+        }
+        .close-button {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #4b5563;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Puntos interactivos en el mapa */
+        .dot {
+            position: absolute;
+            width: 1.25rem;
+            height: 1.25rem;
+            background-color: #ef4444;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+            animation: pulse 2s infinite;
+        }
+        .dot:hover {
+            animation: none;
+            transform: scale(1.3);
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        /* Ocultar paginas */
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        /* Ruleta */
+        .roulette-container {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            margin: 2rem auto;
+        }
+        .roulette-wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2);
+            transition: transform 6s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .roulette-segment {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 50%;
+            height: 50%;
+            transform-origin: 0% 100%;
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-size: 0.875rem;
+            font-weight: bold;
+            color: white;
+            padding: 0.5rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            -webkit-clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
+        }
+        .roulette-pointer {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translate(-50%, -100%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-bottom: 30px solid #f97316;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-green-50 to-emerald-200 flex items-center justify-center min-h-screen p-4">
+
+<div class="container bg-white rounded-3xl shadow-2xl border-4 border-emerald-300">
+    <!-- Página 1: Zona de Estudio -->
+    <div id="page-estudio" class="page active">
+        <div class="text-center mb-6">
+            <h1 class="text-3xl sm:text-4xl font-bold text-green-900 drop-shadow-sm">Factores que influyen en la Biodiversidad 🌳</h1>
+            <p class="mt-2 text-green-700 font-medium text-lg">Un recorrido por los factores que hacen de Colombia un país megadiverso.</p>
+        </div>
+        <div class="info-panel">
+            <h2 class="text-2xl font-semibold text-green-800">1. Ubicación Geográfica (Latitud) ☀️</h2>
+            <p class="mt-2 text-green-700">La biodiversidad es mayor en las zonas cercanas al Ecuador y disminuye hacia los polos. Las regiones tropicales tienen mayor cantidad de luz solar durante todo el año, climas estables y temperaturas cálidas, lo que favorece una alta producción primaria (plantas) y, en consecuencia, una gran diversidad de animales y microorganismos.</p>
+            <p class="mt-4 text-green-700 font-semibold italic">Ejemplo: Colombia, al estar en el trópico, posee ecosistemas como selvas húmedas tropicales, donde se encuentran miles de especies por hectárea. 🌳🐒</p>
+            
+            <h2 class="mt-6 text-2xl font-semibold text-green-800">2. Altitud (Altura sobre el nivel del mar) ⛰️</h2>
+            <p class="mt-2 text-green-700">A medida que se asciende en altitud, cambian la temperatura, la humedad y la presión atmosférica, generando condiciones distintas en cada piso térmico. Esto da lugar a una zonificación ecológica vertical, donde distintas especies se adaptan a nichos específicos.</p>
+            <p class="mt-4 text-green-700 font-semibold italic">Ejemplo: En los Andes colombianos, un mismo cerro puede tener bosques húmedos en la base, cafetales en la zona media y páramos en la cima, cada uno con su propia biodiversidad. ☕🦙</p>
+
+            <h2 class="mt-6 text-2xl font-semibold text-green-800">3. Clima y Relieve 🌧️⛰️</h2>
+            <p class="mt-2 text-green-700">El clima determina el tipo de vegetación y el relieve crea barreras geográficas. Climas cálidos y húmedos favorecen la diversidad, mientras que montañas y valles pueden aislar poblaciones, creando especies endémicas (únicas de un lugar).</p>
+            <p class="mt-4 text-green-700 font-semibold italic">Ejemplo: Las selvas tropicales tienen mucha más biodiversidad que los desiertos o las tundras. La Sierra Nevada de Santa Marta ha favorecido la aparición de especies únicas en el mundo. 🌵🦀</p>
+        </div>
+        <div class="mt-6 text-center">
+            <button onclick="nextPage('pausa-activa-1')" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
+                Siguiente: Reforzar conceptos
+            </button>
+        </div>
+    </div>
+
+    <!-- Página 2: Refuerzo con el Mapa Interactivo -->
+    <div id="page-mapa" class="page">
+        <div class="text-center mb-6">
+            <h1 class="text-3xl sm:text-4xl font-bold text-green-900 drop-shadow-sm">Refuerzo: Explora las Regiones 🗺️</h1>
+            <p class="mt-2 text-green-700 font-medium text-lg">Haz clic en los puntos del mapa para descubrir la biodiversidad en acción. 👇</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row-reverse sm:space-x-4 sm:space-x-reverse space-y-4 sm:space-y-0">
+            <!-- Panel de información -->
+            <div id="info-panel" class="w-full sm:w-1/2 info-panel flex flex-col justify-between">
+                <div>
+                    <h2 id="info-title" class="text-2xl font-semibold text-green-800">Selecciona un punto</h2>
+                    <p id="info-region-caracteristicas" class="mt-2 text-green-700"></p>
+                    <h3 id="info-curiosidad" class="mt-4 text-xl font-semibold text-blue-800 hidden">Dato Curioso 💡</h3>
+                    <p id="info-curiosidad-text" class="mt-2 text-blue-700 font-medium italic"></p>
+                    <h3 id="info-especies-title" class="mt-4 text-xl font-semibold text-green-800 hidden">Especies Emblemáticas 🐾</h3>
+                    <div id="info-especies-list" class="mt-4 grid grid-cols-1 gap-4"></div>
+                </div>
+            </div>
+            
+            <!-- Contenedor del mapa -->
+            <div id="map-container" class="w-full sm:w-1/2">
+                <!-- Imagen del mapa de Colombia -->
+                <img src="https://www.delmundo.top/wp-content/uploads/2024/01/mapa-colombia-regiones-naturales-alta-resolucion.jpg" 
+                     alt="Mapa físico de Colombia" 
+                     id="mapa-colombia"
+                     class="w-full h-full object-contain">
+
+                <!-- Puntos interactivos -->
+                <div id="dots-container">
+                    <div class="dot" id="dot-amazonia" style="left: 65%; top: 85%;"></div>
+                    <div class="dot" id="dot-andes" style="left: 35%; top: 40%;"></div>
+                    <div class="dot" id="dot-caribe" style="left: 20%; top: 20%;"></div>
+                    <div class="dot" id="dot-orinoquia" style="left: 80%; top: 60%;"></div>
+                    <div class="dot" id="dot-pacifico" style="left: 15%; top: 60%;"></div>
+                    <div class="dot" id="dot-insular" style="left: 5%; top: 5%;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="mt-6 text-center">
+            <button onclick="nextPage('pausa-activa-2')" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
+                Siguiente: Iniciar Actividad
+            </button>
+        </div>
+    </div>
+
+    <!-- Página 3: Actividad -->
+    <div id="page-actividad" class="page">
+        <div class="text-center mb-6">
+            <h1 class="text-3xl sm:text-4xl font-bold text-green-900 drop-shadow-sm">¡Manos a la Obra! La Actividad 🎨</h1>
+            <p class="mt-2 text-green-700 font-medium text-lg">Colombia biodiversa: trazando ecosistemas y especies emblemáticas.</p>
+        </div>
+        <div class="info-panel">
+            <h2 class="text-2xl font-semibold text-green-800">Instrucciones para la Actividad</h2>
+            <ol class="list-decimal list-inside mt-4 text-green-700 space-y-2">
+                <li><strong class="font-semibold">Paso 1:</strong> En un mapa en blanco de Colombia, ubica, colorea y rotula las 6 regiones naturales que exploramos.</li>
+                <li><strong class="font-semibold">Paso 2:</strong> Por cada región, ilustra o dibuja al menos una especie que te haya llamado la atención, señalando su nombre común y su rol ecológico.</li>
+                <li><strong class="font-semibold">Paso 3:</strong> En una ficha anexa, describe brevemente las características de la región (clima, relieve) y el rol ecológico de la especie que elegiste.</li>
+                <li><strong class="font-semibold">Cierre:</strong> Al final, expón tu mapa y explica cómo el relieve y la ubicación geográfica influyen en la biodiversidad que representaste.</li>
+            </ol>
+            <h3 class="mt-6 text-xl font-semibold text-green-800">Preguntas para Reflexión:</h3>
+            <ul class="list-disc list-inside mt-2 text-green-700">
+                <li>¿Qué región de Colombia tiene mayor diversidad de especies y por qué?</li>
+                <li>¿Qué relación encuentras entre el relieve y el tipo de especies?</li>
+                <li>¿Cómo crees que el cambio climático podría afectar la biodiversidad de una de las regiones que exploramos?</li>
+            </ul>
+        </div>
+        <div class="mt-6 text-center">
+            <button onclick="nextPage('pausa-activa-3')" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
+                Siguiente: La Ruleta de la Biodiversidad
+            </button>
+        </div>
+    </div>
+    
+    <!-- Página 4: Ruleta -->
+    <div id="page-ruleta" class="page">
+        <div class="text-center mb-6">
+            <h1 class="text-3xl sm:text-4xl font-bold text-blue-900 drop-shadow-md">Ruleta de la Biodiversidad</h1>
+            <p class="mt-2 text-blue-700 font-medium text-lg">Gira la ruleta y responde al desafío que te toque.</p>
+        </div>
+        
+        <div class="roulette-container">
+            <div class="roulette-wheel" id="roulette-wheel"></div>
+            <div class="roulette-pointer"></div>
+        </div>
+
+        <div class="mt-6 text-center">
+            <button id="spin-button" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-xl transition-all duration-300 transform">
+                ¡Girar Ruleta!
+            </button>
+        </div>
+        <div class="mt-6 text-center">
+            <button onclick="nextPage('page-estudio')" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
+                Volver al inicio
+            </button>
+        </div>
+    </div>
+
+
+    <!-- Modal para Pausas Activas -->
+    <div id="pausa-activa-modal" class="modal">
+        <div class="modal-content text-center">
+            <h2 id="pausa-titulo" class="text-3xl font-bold text-green-800 mb-4">Pausa Activa 🌿</h2>
+            <p id="pausa-texto" class="text-lg text-green-700"></p>
+            <div class="mt-6">
+                <button onclick="hideModalAndContinue()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
+                    Continuar
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal para Ruleta -->
+    <div id="result-modal" class="modal">
+        <div class="modal-content text-center">
+            <h2 id="modal-title" class="text-2xl font-bold text-blue-800 mb-4">¡Resultado!</h2>
+            <p id="modal-text" class="text-lg text-blue-700 mb-4"></p>
+            <button onclick="hideModal()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
+                Cerrar
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const puntos = {
+        'amazonia': {
+            title: 'Amazonía: Ubicación y Clima ☀️',
+            caracteristicasRegion: 'Ubicación: Sur de Colombia. Latitud: Cerca del Ecuador. Altitud: 0 - 200 msnm. Clima: Cálido y húmedo (tropical), con alta precipitación. Relieve: Llanura selvática.',
+            datoCurioso: '¡La Amazonía es un gigantesco "pulmón del planeta"! Sus bosques producen más del 20% del oxígeno que respiramos. Además, el Río Amazonas, el más caudaloso del mundo, alberga una asombrosa cantidad de especies de peces, muchas de las cuales aún no han sido descubiertas por la ciencia.',
+            especies: [
+                { nombre: 'Delfín Rosado', nombreCientifico: 'Inia geoffrensis', categoria: 'Animal', trofico: 'Consumidor (carnívoro)', conservacion: 'Vulnerable', icono: '🐬' },
+                { nombre: 'Flor de Loto Victoria Regia', nombreCientifico: 'Victoria amazonica', categoria: 'Planta', trofico: 'Productor', conservacion: 'Preocupación menor', icono: '🌸' },
+                { nombre: 'Jaguar', nombreCientifico: 'Panthera onca', categoria: 'Animal', trofico: 'Consumidor (carnívoro)', conservacion: 'Casi amenazada', icono: '🐅' },
+                { nombre: 'Perezoso de Tres Dedos', nombreCientifico: 'Bradypus variegatus', categoria: 'Animal', trofico: 'Consumidor (herbíboro)', conservacion: 'Preocupación menor', icono: ' sloth' }
+            ]
+        },
+        'andes': {
+            title: 'Andina: Altitud y Relieve 🏔️',
+            caracteristicasRegion: 'Ubicación: Centro de Colombia. Latitud: Ecuatorial. Altitud: 0 - 5.500 msnm. Clima: Varía según la altitud (pisos térmicos). Relieve: Tres cordilleras, valles interandinos y nevados.',
+            datoCurioso: 'En los Andes colombianos se encuentran los fascinantes páramos, ecosistemas de alta montaña que funcionan como "fábricas de agua". El Frailejón es la especie más emblemática de este lugar, tiene la habilidad única de absorber el agua de la niebla y soltarla lentamente en el suelo, alimentando los ríos que usamos en las ciudades. ¡Son verdaderos guardianes del agua!',
+            especies: [
+                { nombre: 'Cóndor de los Andes', nombreCientifico: 'Vultur gryphus', categoria: 'Animal', trofico: 'Consumidor (carroñero)', conservacion: 'Vulnerable', icono: '🦅' },
+                { nombre: 'Frailejón', nombreCientifico: 'Espeletia grandiflora', categoria: 'Planta', trofico: 'Productor', conservacion: 'Preocupación menor', icono: '🌿' },
+                { nombre: 'Oso de Anteojos', nombreCientifico: 'Tremarctos ornatus', categoria: 'Animal', trofico: 'Consumidor (omnívoro)', conservacion: 'Vulnerable', icono: '🐻' },
+                { nombre: 'Colibrí Inca Ventriblanco', nombreCientifico: 'Coeligena prunellei', categoria: 'Animal', trofico: 'Consumidor (nectarívoro)', conservacion: 'Vulnerable', icono: ' hummingbird' }
+            ]
+        },
+        'caribe': {
+            title: 'Caribe: Clima y Ecosistemas 🏝️',
+            caracteristicasRegion: 'Ubicación: Norte de Colombia. Latitud: Cerca del Ecuador. Altitud: 0 - 5.775 msnm (Sierra Nevada). Clima: Cálido, con zonas áridas y húmedas. Relieve: Llanuras costeras y la Sierra Nevada de Santa Marta.',
+            datoCurioso: 'La Sierra Nevada de Santa Marta, ubicada en el Caribe, es la montaña más alta del mundo a orillas del mar. Por su aislamiento, alberga una cantidad de especies únicas de plantas y animales que no se encuentran en ninguna otra parte del planeta. ¡Es como una "isla" de biodiversidad en tierra firme!',
+            especies: [
+                { nombre: 'Caimán Aguja', nombreCientifico: 'Crocodylus acutus', categoria: 'Animal', trofico: 'Consumidor (carnívoro)', conservacion: 'Vulnerable', icono: '🐊' },
+                { nombre: 'Manatí del Caribe', nombreCientifico: 'Trichechus manatus', categoria: 'Animal', trofico: 'Consumidor (herbíboro)', conservacion: 'Vulnerable', icono: '🦦' },
+                { nombre: 'Manglar Rojo', nombreCientifico: 'Rhizophora mangle', categoria: 'Planta', trofico: 'Productor', conservacion: 'Preocupación menor', icono: '🌲' },
+                { nombre: 'Tití Cabeciblanco', nombreCientifico: 'Saguinus oedipus', categoria: 'Animal', trofico: 'Consumidor (omnívoro)', conservacion: 'En Peligro Crítico', icono: '🐒' }
+            ]
+        },
+        'orinoquia': {
+            title: 'Orinoquía: Relieve y Agua 🏞️',
+            caracteristicasRegion: 'Ubicación: Este de Colombia. Latitud: Cerca del Ecuador. Altitud: 0 - 500 msnm. Clima: Cálido, con estación seca y de lluvias. Relieve: Extensa llanura con sabanas y ríos.',
+            datoCurioso: 'Las sabanas de la Orinoquía, conocidas como los "Llanos Orientales", se inundan por completo durante la temporada de lluvias. Este fenómeno crea un ecosistema único, lleno de vida acuática, que se convierte en tierra firme cuando el agua se evapora. El Capibara, el roedor más grande del mundo, se ha adaptado perfectamente a este ciclo de agua, viviendo en manadas cerca de los ríos.',
+            especies: [
+                { nombre: 'Capibara', nombreCientifico: 'Hydrochoerus hydrochaeris', categoria: 'Animal', trofico: 'Consumidor (herbíboro)', conservacion: 'Preocupación menor', icono: '🐹' },
+                { nombre: 'Cachicamo Sabanero', nombreCientifico: 'Dasypus sabanicola', categoria: 'Animal', trofico: 'Consumidor (omnívoro)', conservacion: 'Vulnerable', icono: '🦔' },
+                { nombre: 'Garza Real', nombreCientifico: 'Egretta alba', categoria: 'Animal', trofico: 'Consumidor (carnívoro)', conservacion: 'Preocupación menor', icono: '🦢' },
+                { nombre: 'Moriche', nombreCientifico: 'Mauritia flexuosa', categoria: 'Planta', trofico: 'Productor', conservacion: 'Preocupación menor', icono: '🌴' }
+            ]
+        },
+        'pacifico': {
+            title: 'Pacífica: Humedad y Biodiversidad 🌧️',
+            caracteristicasRegion: 'Ubicación: Oeste de Colombia. Latitud: Ecuatorial. Altitud: 0 - 1.000 msnm. Clima: Muy húmedo y lluvioso (tropical). Relieve: Llanura selvática, manglares y Serranía del Baudó.',
+            datoCurioso: 'La región Pacífica es una de las más húmedas del mundo, ¡y por eso su biodiversidad es tan asombrosa! Es el hogar de la Rana Dorada, uno de los animales más venenosos del planeta. Los científicos la estudian para entender cómo su veneno puede usarse en la medicina. ¡Un animal pequeño con un gran secreto!',
+            especies: [
+                { nombre: 'Ballena Jorobada', nombreCientifico: 'Megaptera novaeangliae', categoria: 'Animal', trofico: 'Consumidor (carnívoro)', conservacion: 'Preocupación menor', icono: '🐋' },
+                { nombre: 'Tortuga Carey', nombreCientifico: 'Eretmochelys imbricata', categoria: 'Animal', trofico: 'Consumidor (omnívoro)', conservacion: 'En Peligro Crítico', icono: '🐢' },
+                { nombre: 'Mono Titi de Chocó', nombreCientifico: 'Callicebus caquetensis', categoria: 'Animal', trofico: 'Consumidor (frugívoro)', conservacion: 'En Peligro', icono: '🦍' },
+                { nombre: 'Palma de Nariño', nombreCientifico: 'Ammandra decasperma', categoria: 'Planta', trofico: 'Productor', conservacion: 'Vulnerable', icono: '🌿' }
+            ]
+        },
+        'insular': {
+            title: 'Insular: Aislamiento y Endemismo 🏝️',
+            caracteristicasRegion: 'Ubicación: Océano Pacífico y Caribe. Latitud: Ecuatorial. Altitud: 0 - 500 msnm. Clima: Cálido, con brisa marina. Relieve: Islas volcánicas y de coral. ',
+            datoCurioso: 'Las islas de Colombia son laboratorios naturales, donde la biodiversidad ha evolucionado de forma única. La Isla Malpelo, por ejemplo, es famosa por sus enormes cardúmenes de tiburones martillo. Los científicos viajan desde todo el mundo para estudiar a estos animales. ¡Es un paraíso para los amantes de los tiburones!',
+            especies: [
+                { nombre: 'Tiburón Martillo', nombreCientifico: 'Sphyrna lewini', categoria: 'Animal', trofico: 'Consumidor (carnívoro)', conservacion: 'En Peligro Crítico', icono: '🦈' },
+                { nombre: 'Iguana de Providencia', nombreCientifico: 'Ctenosaura insulana', categoria: 'Animal', trofico: 'Consumidor (herbíboro)', conservacion: 'Vulnerable', icono: '🦎' },
+                { nombre: 'Cangrejo Negro', nombreCientifico: 'Gecarcinus ruricola', categoria: 'Animal', trofico: 'Consumidor (omnívoro)', conservacion: 'Preocupación menor', icono: '🦀' },
+                { nombre: 'Coco de Mar', nombreCientifico: 'Lodoicea maldivica', categoria: 'Planta', trofico: 'Productor', conservacion: 'En Peligro', icono: '🥥' }
+            ]
+        }
+    };
+    
+    const pausasActivas = {
+        'pausa-activa-1': '¡Levántate! Imagina que eres un perezoso 🐒 de la Amazonía. Levanta tus brazos lentamente como si te estiraras en las ramas de un árbol. Luego, mueve tus manos como un jaguar 🐾 acechando a su presa. ¡Vamos, el cuerpo también aprende!',
+        'pausa-activa-2': '¡El relieve es vida! Ponte de pie y simula el movimiento de una cordillera. Primero sube lentamente tus brazos (simulando un ascenso), luego baja lentamente (un valle), y vuelve a subir (otra montaña). Respira profundo. ¡Conecta con el ecosistema andino! 🏔️',
+        'pausa-activa-3': '¡Explora el océano! Imagina que eres una ballena jorobada 🐋 del Pacífico. Mueve tus brazos como si fueran aletas, lentamente. Luego, imita a un tiburón martillo 🦈 nadando rápidamente en busca de alimento. ¡El océano está lleno de vida!'
+    };
+    
+    // Ruleta
+    const segments = [
+        { label: "Región Andina", color: "#4f8d50", action: "Nombra dos especies de la región Andina y sus características." },
+        { label: "Pausa Activa", color: "#f97316", action: "¡Es hora de una pausa activa! Simula el movimiento del cóndor de los Andes." },
+        { label: "Factor Altitud", color: "#0ea5e9", action: "Explica con tus palabras cómo influye la altitud en la biodiversidad." },
+        { label: "Región Caribe", color: "#f59e0b", action: "Describe un ecosistema de la región Caribe y una especie que lo habite." },
+        { label: "Región Pacífica", color: "#065f46", action: "Nombra una especie de la región Pacífica y su nivel trófico." },
+        { label: "Factor Latitud", color: "#ef4444", action: "Explica por qué Colombia, al estar cerca del Ecuador, es megadiversa." },
+        { label: "Región Amazonía", color: "#166534", action: "Menciona una especie de la Amazonía que te haya sorprendido y di por qué." },
+        { label: "Región Orinoquía", color: "#84cc16", action: "Describe una característica geográfica de la Orinoquía y cómo afecta a las especies." },
+        { label: "Factor Clima", color: "#3b82f6", action: "Da un ejemplo de cómo el clima influye en el tipo de vegetación de una región." },
+        { label: "Región Insular", color: "#7c3aed", action: "Nombra una especie de la región Insular y su estado de conservación." }
+    ];
+
+    const infoTitle = document.getElementById('info-title');
+    const infoRegionCaracteristicas = document.getElementById('info-region-caracteristicas');
+    const infoCuriosidad = document.getElementById('info-curiosidad');
+    const infoCuriosidadText = document.getElementById('info-curiosidad-text');
+    const infoEspeciesTitle = document.getElementById('info-especies-title');
+    const infoEspeciesList = document.getElementById('info-especies-list');
+    const dotsContainer = document.getElementById('dots-container');
+    const pausaActivaModal = document.getElementById('pausa-activa-modal');
+    const pausaTexto = document.getElementById('pausa-texto');
+    const resultModal = document.getElementById('result-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalText = document.getElementById('modal-text');
+    const wheel = document.getElementById('roulette-wheel');
+    const spinButton = document.getElementById('spin-button');
+
+    let currentPage = 'page-estudio';
+    let nextStep = '';
+    let isSpinning = false;
+
+    // Crea los segmentos de la ruleta dinámicamente
+    function createSegments() {
+        const numSegments = segments.length;
+        const angle = 360 / numSegments;
+
+        segments.forEach((segment, index) => {
+            const segmentDiv = document.createElement('div');
+            segmentDiv.className = 'roulette-segment';
+            segmentDiv.style.backgroundColor = segment.color;
+            segmentDiv.style.transform = `rotate(${angle * index}deg) skewY(${90 - angle}deg)`;
+
+            const labelDiv = document.createElement('div');
+            labelDiv.style.transform = `skewY(${90 - angle}deg) rotate(${angle / 2}deg)`;
+            labelDiv.style.width = '100%';
+            labelDiv.style.textAlign = 'center';
+            labelDiv.textContent = segment.label;
+            
+            segmentDiv.appendChild(labelDiv);
+            wheel.appendChild(segmentDiv);
+        });
+    }
+
+    // Gira la ruleta
+    function spin() {
+        if (isSpinning) return;
+        isSpinning = true;
+        spinButton.disabled = true;
+
+        const numSegments = segments.length;
+        const winningIndex = Math.floor(Math.random() * numSegments);
+        const winningSegment = segments[winningIndex];
+
+        const segmentAngle = 360 / numSegments;
+        const totalRotation = 3600 + (360 - (winningIndex * segmentAngle) - (segmentAngle / 2));
+        
+        wheel.style.transform = `rotate(${totalRotation}deg)`;
+
+        // Espera a que la animación termine para mostrar el resultado
+        setTimeout(() => {
+            isSpinning = false;
+            spinButton.disabled = false;
+            showModal(winningSegment.label, winningSegment.action);
+        }, 6000); // Duración de la animación en CSS
+    }
+
+    function showInfo(pointId) {
+        const data = puntos[pointId];
+        if (data) {
+            infoTitle.textContent = data.title;
+            infoRegionCaracteristicas.textContent = data.caracteristicasRegion;
+            infoCuriosidad.classList.remove('hidden');
+            infoCuriosidadText.textContent = data.datoCurioso;
+            infoEspeciesTitle.classList.remove('hidden');
+            
+            infoEspeciesList.innerHTML = '';
+            data.especies.forEach(especie => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-lg p-4 shadow-md flex items-center space-x-4';
+                card.innerHTML = `
+                    <div class="text-3xl">${especie.icono}</div>
+                    <div>
+                        <p class="font-bold text-green-900">${especie.nombre}</p>
+                        <p class="text-sm italic text-gray-600">${especie.nombreCientifico}</p>
+                        <ul class="text-xs mt-1 text-green-700">
+                            <li><strong>Categoría:</strong> ${especie.categoria}</li>
+                            <li><strong>Nivel Trófico:</strong> ${especie.trofico}</li>
+                            <li><strong>Estado:</strong> ${especie.conservacion}</li>
+                        </ul>
+                    </div>
+                `;
+                infoEspeciesList.appendChild(card);
+            });
+        }
+    }
+
+    function showPage(pageId) {
+        document.querySelectorAll('.page').forEach(page => {
+            page.classList.remove('active');
+        });
+        document.getElementById(pageId).classList.add('active');
+    }
+
+    function showPausaActiva(pausaId, nextPageId) {
+        nextStep = nextPageId;
+        pausaTexto.textContent = pausasActivas[pausaId];
+        pausaActivaModal.style.display = 'flex';
+    }
+
+    // Muestra el modal de resultado de la ruleta
+    function showModal(title, text) {
+        modalTitle.textContent = title;
+        modalText.textContent = text;
+        resultModal.style.display = 'flex';
+    }
+    
+    function hideModalAndContinue() {
+        pausaActivaModal.style.display = 'none';
+        showPage(nextStep);
+    }
+    
+    // Oculta el modal de resultado de la ruleta
+    function hideModal() {
+        resultModal.style.display = 'none';
+        wheel.style.transition = 'none';
+        wheel.style.transform = 'rotate(0deg)';
+        setTimeout(() => {
+            wheel.style.transition = 'transform 6s cubic-bezier(0.2, 0.8, 0.2, 1)';
+        }, 10);
+    }
+    
+    function nextPage(step) {
+        if (step.startsWith('pausa-activa')) {
+            const pauseId = step;
+            let nextPageId;
+            if (pauseId === 'pausa-activa-1') {
+                nextPageId = 'page-mapa';
+            } else if (pauseId === 'pausa-activa-2') {
+                nextPageId = 'page-actividad';
+            } else if (pauseId === 'pausa-activa-3') {
+                nextPageId = 'page-ruleta';
+            }
+            showPausaActiva(pauseId, nextPageId);
+        } else {
+            showPage(step);
+        }
+    }
+
+    dotsContainer.querySelectorAll('.dot').forEach(dot => {
+        dot.addEventListener('click', (event) => {
+            const pointId = event.target.id.replace('dot-', '');
+            showInfo(pointId);
+        });
+    });
+
+    spinButton.addEventListener('click', spin);
+    createSegments();
+
+</script>
+
+</body>
+</html>
